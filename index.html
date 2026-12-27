@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sandklang – Sounding Sands · eine Techno-Demo in Drachenhauch</title>
+  <meta name="description" content="Sandklang: Techno für Kopfhörer. Drei Stimmen kreisen um deinen Kopf, und drei Lichter zeigen, wo sie sind. Musik und Bilder ganz gerechnet, von Hans Schnorrenberger, geschrieben in Drachenhauch. -- Techno for headphones: three voices circle your head, and three lights show where they are. By Hans Schnorrenberger, written in Drachenhauch." />
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
+                 font-family: Georgia, "Times New Roman", serif; color: #f6e6d2; }
+    /* raylib schreibt die Groesse als Inline-Stil an die Leinwand; der Puffer
+       bleibt 1280x720, angezeigt wird er eingepasst und mittig. */
+    canvas#canvas { position: absolute; inset: 0; margin: auto;
+                    width: min(100vw, calc(100vh * 16 / 9)) !important;
+                    height: min(100vh, calc(100vw * 9 / 16)) !important;
+                    background: #000; display: block; outline: none; }
+    #start { position: absolute; inset: 0; display: flex; flex-direction: column;
+             align-items: center; justify-content: center; cursor: pointer;
+             background: radial-gradient(ellipse at 50% 22%, #a3481c 0%, #41190f 48%, #120608 88%);
+             text-align: center; z-index: 2; box-sizing: border-box; padding: 16px 20px 56px; }
+    #start h1 { font-weight: normal; letter-spacing: clamp(0.15em, 2.6vw, 0.5em); font-size: clamp(26px, 6vw, 64px);
+                margin: 0; color: #fff2df;
+                text-shadow: 0 0 18px rgba(255, 180, 90, 0.55), 0 0 42px rgba(230, 90, 60, 0.35); }
+    #start p { margin: 10px 0; color: #edc9a4; font-size: clamp(13px, 1.8vw, 18px); }
+    #start .knopf { margin-top: 28px; padding: 12px 28px; border: 1px solid #d98a4a;
+                    border-radius: 999px; color: #fff2df; font-size: 18px;
+                    letter-spacing: 0.15em; background: rgba(130, 55, 20, 0.4);
+                    box-shadow: 0 0 22px rgba(255, 160, 80, 0.25); }
+    #start .klein { font-size: 13px; color: #cfa587; margin-top: 22px; }
+    #start.laedt { cursor: progress; }
+    /* die englische Zeile unter der deutschen, kleiner und zurueckhaltender */
+    #start .en { margin-top: -6px; font-size: 0.82em; color: #d3ab8b; font-style: italic; }
+    #start .knopf .en { display: block; margin-top: 4px; font-size: 13px; color: #f3cfa6; letter-spacing: 0.1em; }
+    /* die drei Stimmen, sie kreisen ueber dem Titel wie in der Demo um den Kopf */
+    #lichter { position: relative; width: clamp(150px, 24vw, 240px); height: clamp(54px, 9vw, 84px); margin-bottom: 34px; }
+    #lichter i { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%;
+                 animation: quer 6s ease-in-out infinite alternate, tief 6s ease-in-out -3s infinite alternate; }
+    #lichter i:nth-child(1) { background: #fff3d8; box-shadow: 0 0 22px 8px #ffb347; }
+    #lichter i:nth-child(2) { background: #e2fffb; box-shadow: 0 0 22px 8px #2fd8c2; animation-duration: 4.4s; animation-delay: -1.5s, -3.7s; }
+    #lichter i:nth-child(3) { background: #ffe6f0; box-shadow: 0 0 22px 8px #ff5a90; animation-duration: 8.2s; animation-delay: -5s, -9.1s; }
+    @keyframes quer { from { left: 0; } to { left: 100%; } }
+    @keyframes tief { from { top: 15%; scale: 0.6; } to { top: 85%; scale: 1.15; } }
+    @media (prefers-reduced-motion: reduce) {
+      #lichter i { animation: none; }
+      #lichter i:nth-child(2) { left: 15%; }
+      #lichter i:nth-child(3) { left: 85%; }
+    }
+    #leiste { position: absolute; right: 12px; bottom: 10px; z-index: 3;
+              display: flex; gap: 8px; opacity: 0.35; transition: opacity 0.3s; }
+    #leiste:hover { opacity: 1; }
+    #leiste button, #leiste a { background: rgba(36,16,8,0.8); color: #f6e6d2;
+              border: 1px solid #7d4a28; border-radius: 6px; padding: 5px 10px;
+              font: 13px system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+    #meldung { position: absolute; left: 12px; bottom: 10px; z-index: 3;
+               font: 13px system-ui, sans-serif; color: #e0a0a0; white-space: pre-wrap;
+               max-width: 70vw; }
+    @media (max-width: 700px) {
+      #leiste { left: 0; right: 0; bottom: 8px; justify-content: center; gap: 6px; }
+      #leiste button, #leiste a { padding: 4px 7px; font-size: 12px; }
+      #leiste .lang { display: none; }
+      #start .klein { margin-top: 12px; }
+    }
+    a { color: #ffc98a; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" width="1280" height="720" tabindex="-1"
+          oncontextmenu="event.preventDefault()"></canvas>
+
+  <div id="start">
+    <div id="lichter"><i></i><i></i><i></i></div>
+    <h1>SANDKLANG</h1>
+    <p>Setz Kopfhörer auf: Drei Stimmen kreisen um deinen Kopf, und drei Lichter zeigen dir, wo sie sind</p>
+    <p class="en">Put on headphones: three voices circle your head, and three lights show you where they are</p>
+    <p>von Hans Schnorrenberger · geschrieben in <a href="https://github.com/HasoSchno70/Drachenhauch" onclick="event.stopPropagation()">Drachenhauch</a></p>
+    <p class="en">by Hans Schnorrenberger · written in Drachenhauch</p>
+    <div class="knopf" id="knopf"><span id="knopfText">▶&nbsp;&nbsp;Starten (mit Ton)</span><span class="en" id="knopfEn">Start (with sound)</span></div>
+    <p class="klein">viereinhalb Minuten Techno · am besten mit Kopfhörern · lädt etwa 20 MB</p>
+    <p class="klein en">four and a half minutes of techno · best with headphones · loads about 20 MB</p>
+  </div>
+
+  <div id="leiste">
+    <button id="vollbild" title="Vollbild · Full screen (F11)">⛶ Vollbild<span class="lang"> · Full screen</span></button>
+    <button id="nochmal" title="Neu laden und noch einmal · Reload and play again">↻ Nochmal<span class="lang"> · Again</span></button>
+    <a href="https://github.com/HasoSchno70/Drachenhauch" target="_blank" rel="noopener">Drachenhauch</a>
+    <a href="THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">Lizenzen<span class="lang"> · Licences</span></a>
+  </div>
+  <div id="meldung"></div>
+
+  <script>
+  (function () {
+    var start = document.getElementById("start");
+    var knopf = document.getElementById("knopf");
+    var meldung = document.getElementById("meldung");
+    var bereit = false, gewuenscht = false, geklickt = false, quelle = null, musik = null;
+
+    function zeige(t) { meldung.textContent += t + "\n"; }
+    // Warnungen von raylib (Monitor-Abfragen gibt es im Browser nicht) nicht zeigen
+    // Das Programm sagt, wann es soweit ist: bis dahin bleibt das Startbild
+    // stehen (beim ersten Mal uebersetzt der Browser die Szenen, das dauert).
+    function ausgabe(t) {
+      if (t.trim() === "demo-bereit") { start.style.display = "none"; document.getElementById("canvas").focus(); return; }
+      if (/^WARNING:|^INFO:/.test(t)) return;
+      if (/^Ton-Warteschlange/.test(t)) { console.log(t); return; }
+      zeige(t);
+    }
+
+    window.Module = {
+      canvas: document.getElementById("canvas"),
+      noInitialRun: true,
+      print: ausgabe,
+      printErr: ausgabe,
+      onRuntimeInitialized: function () { bereit = true; vielleichtStarten(); }
+    };
+
+    fetch("program.dh", { cache: "no-cache" }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.text();
+    }).then(function (t) { quelle = t; vielleichtStarten(); })
+      .catch(function (e) { zeige("program.dh fehlt: " + e.message); });
+
+    // Die Musik kommt fertig gerechnet mit: am PC rechnet die Demo sie beim
+    // ersten Start selbst, auf allen Kernen -- im Browser dauerte das Minuten.
+    fetch("sandklang.mp3").then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.arrayBuffer();
+    }).then(function (b) { musik = new Uint8Array(b); vielleichtStarten(); })
+      .catch(function (e) { zeige("sandklang.mp3 fehlt: " + e.message); });
+
+    function vielleichtStarten() {
+      if (!gewuenscht || !bereit || quelle === null || musik === null) return;
+      gewuenscht = false;
+      document.getElementById("knopfText").textContent = "Gleich geht es los …";
+      document.getElementById("knopfEn").textContent = "Just a moment …";
+      // erst zeichnen lassen, dann rechnen: danach steht die Seite kurz still
+      setTimeout(loslegen, 60);
+    }
+    function loslegen() {
+      try {
+        Module.FS.writeFile("/program.dh", quelle);
+        Module.FS.writeFile("/sandklang.mp3", musik);
+        musik = null;
+        Module.callMain([]);
+      } catch (e) {
+        if (!(e && e.name === "ExitStatus")) zeige("" + e);
+      }
+    }
+
+    start.addEventListener("click", function () {
+      if (geklickt) return;
+      geklickt = gewuenscht = true;
+      start.classList.add("laedt");
+      document.getElementById("knopfText").textContent = "lädt …";
+      document.getElementById("knopfEn").textContent = "loading …";
+      vielleichtStarten();
+    });
+
+    document.getElementById("vollbild").addEventListener("click", function () {
+      var el = document.documentElement;
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (el.requestFullscreen) el.requestFullscreen();
+    });
+    document.getElementById("nochmal").addEventListener("click", function () {
+      location.reload();
+    });
+
+    var s = document.createElement("script");
+    s.src = "dhrt.js";
+    document.body.appendChild(s);
+  })();
+  </script>
+</body>
+</html>
